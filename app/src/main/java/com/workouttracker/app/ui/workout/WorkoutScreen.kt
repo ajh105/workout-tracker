@@ -130,6 +130,7 @@ fun WorkoutScreen(sessionId: Long) {
     var showPicker by remember { mutableStateOf(false) }
     var showFinish by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var showRestart by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
     var showSaveRoutine by remember { mutableStateOf(false) }
     var showMove by remember { mutableStateOf(false) }
@@ -187,7 +188,13 @@ fun WorkoutScreen(sessionId: Long) {
                         if (s.status == SessionStatus.DONE) {
                             DropdownMenuItem(text = { Text("Reopen workout") }, onClick = { menu = false; app.launch { repo.reopen(s.id) } })
                         }
-                        DropdownMenuItem(text = { Text("Delete workout") }, onClick = { menu = false; showDelete = true })
+                        if (s.status == SessionStatus.ACTIVE) {
+                            DropdownMenuItem(text = { Text("Restart workout") }, onClick = { menu = false; showRestart = true })
+                        }
+                        DropdownMenuItem(
+                            text = { Text(if (s.status == SessionStatus.ACTIVE) "Discard workout" else "Delete workout") },
+                            onClick = { menu = false; showDelete = true },
+                        )
                     }
                 },
             )
@@ -295,10 +302,32 @@ fun WorkoutScreen(sessionId: Long) {
         PickDateDialog(s.epochDay, "Move workout to", onPick = { d -> app.launch { repo.moveSession(s.id, d) } }, onDismiss = { showMove = false })
     }
     if (showDelete) {
-        ConfirmDialog("Delete workout?", "This removes the workout and every set in it.", onConfirm = {
-            app.launch { repo.deleteSession(s.id) }
-            app.back()
-        }, onDismiss = { showDelete = false })
+        val active = s.status == SessionStatus.ACTIVE
+        ConfirmDialog(
+            if (active) "Discard workout?" else "Delete workout?",
+            if (active) "Nothing from this workout is saved. Next up stays the same." else "This removes the workout and every set in it.",
+            if (active) "Discard" else "Delete",
+            onConfirm = {
+                TimerBus.stop()
+                app.launch { repo.deleteSession(s.id) }
+                app.back()
+            }, onDismiss = { showDelete = false },
+        )
+    }
+    if (showRestart) {
+        ConfirmDialog(
+            "Restart workout?", "Clears everything you've checked off and starts the clock over.", "Restart",
+            onConfirm = {
+                TimerBus.stop()
+                app.launch {
+                    val newId = repo.restartSession(s.id)
+                    if (newId != s.id) {
+                        app.nav.popBackStack()
+                        app.openWorkout(newId)
+                    }
+                }
+            }, onDismiss = { showRestart = false },
+        )
     }
     if (showFinish) {
         FinishDialog(exercises, history, settings, doneSets, totalSets, onFinish = {

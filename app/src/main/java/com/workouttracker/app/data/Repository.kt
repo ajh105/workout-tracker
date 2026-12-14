@@ -215,6 +215,25 @@ class Repository(private val db: AppDatabase, val prefs: Prefs) {
 
     suspend fun deleteSession(sessionId: Long) = dao.deleteSession(sessionId)
 
+    /**
+     * Starts a workout over. Routine-based workouts are rebuilt fresh from the routine (latest targets);
+     * a custom workout keeps its exercises but every set is unchecked. Returns the id to open.
+     */
+    suspend fun restartSession(sessionId: Long): Long = db.withTransaction {
+        val s = dao.getSession(sessionId) ?: return@withTransaction sessionId
+        if (s.routineId != null && dao.getRoutine(s.routineId) != null) {
+            dao.deleteSession(sessionId)
+            startFromRoutine(s.routineId, s.epochDay, s.easyMode)
+        } else {
+            for (se in dao.sessionExercises(sessionId)) {
+                dao.updateSets(dao.setsFor(se.id).map { it.copy(done = false) })
+                dao.seCompleted(se.id, false)
+            }
+            dao.updateSession(s.copy(status = SessionStatus.ACTIVE, startedAt = System.currentTimeMillis(), finishedAt = null))
+            sessionId
+        }
+    }
+
     // ---------- Routines ----------
 
     suspend fun createRoutine(name: String = "New routine"): Long =

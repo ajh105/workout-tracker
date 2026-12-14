@@ -40,7 +40,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,12 +65,14 @@ import com.workouttracker.app.domain.Goals
 import com.workouttracker.app.domain.RunStages
 import com.workouttracker.app.domain.fmtDuration
 import com.workouttracker.app.ui.LocalApp
+import com.workouttracker.app.ui.components.ConfirmDialog
 import com.workouttracker.app.ui.components.LogBodyWeightDialog
 import com.workouttracker.app.ui.components.LogTestDialog
 import com.workouttracker.app.ui.components.ProgressBar
 import com.workouttracker.app.ui.components.SectionCard
 import com.workouttracker.app.ui.components.SectionTitle
 import com.workouttracker.app.ui.components.weekStart
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -102,6 +106,7 @@ fun HomeScreen() {
     var showPicker by remember { mutableStateOf(false) }
     var showWeight by remember { mutableStateOf(false) }
     var showTest by remember { mutableStateOf(false) }
+    var discard by remember { mutableStateOf<WorkoutSession?>(null) }
 
     fun startRoutine(r: Routine, easy: Boolean = false) = app.launch {
         app.openWorkout(repo.startFromRoutine(r.id, easy = easy))
@@ -130,15 +135,23 @@ fun HomeScreen() {
                 SectionCard(container = MaterialTheme.colorScheme.primaryContainer, onClick = { app.openWorkout(active.id) }) {
                     Text("IN PROGRESS", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(active.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    active.startedAt?.let {
+                    active.startedAt?.let { started ->
+                        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+                        LaunchedEffect(started) { while (true) { now = System.currentTimeMillis(); delay(20_000) } }
                         Text(
-                            "Started ${fmtDuration(((System.currentTimeMillis() - it) / 1000).toInt())} ago",
+                            "Started at ${startedClock(started)} · ${agoText(now - started)}",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { app.openWorkout(active.id) }) {
-                        Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Resume")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = { app.openWorkout(active.id) }) {
+                            Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Resume")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = { discard = active }) {
+                            Text("Discard", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
                     }
                 }
             }
@@ -227,11 +240,32 @@ fun HomeScreen() {
             onDismiss = { showPicker = false },
         )
     }
+    discard?.let { s ->
+        ConfirmDialog(
+            "Discard ${s.name}?", "Nothing from this workout is saved. Next up stays the same.", "Discard",
+            onConfirm = { com.workouttracker.app.timer.TimerBus.stop(); app.launch { repo.deleteSession(s.id) } },
+            onDismiss = { discard = null },
+        )
+    }
     if (showWeight) {
         LogBodyWeightDialog(settings.unit, weights.lastOrNull()?.weight, onSave = { w -> app.launch { repo.logBodyWeight(w) } }, onDismiss = { showWeight = false })
     }
     if (showTest) {
         LogTestDialog(settings, onSave = { t -> app.launch { repo.logTest(t) } }, onDismiss = { showTest = false })
+    }
+}
+
+private fun startedClock(millis: Long): String =
+    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+        .format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))
+
+private fun agoText(ms: Long): String {
+    val min = (ms / 60_000).coerceAtLeast(0)
+    return when {
+        min < 1 -> "just now"
+        min < 60 -> "$min min ago"
+        min < 24 * 60 -> "${min / 60} hr ${min % 60} min ago".replace(" 0 min", "")
+        else -> "${min / (24 * 60)} days ago"
     }
 }
 

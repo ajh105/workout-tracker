@@ -14,15 +14,28 @@ android {
         applicationId = "com.workouttracker.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // One fixed signing key (kept in the repo) so every build, from any computer, installs as an
+    // update over the previous one and keeps your data. Fine for a personal app that isn't on the Play Store.
+    signingConfigs {
+        create("shared") {
+            storeFile = file("signing.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("shared")
+        }
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so a release build installs on your own phone without extra setup.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("shared")
         }
     }
     compileOptions {
