@@ -66,6 +66,15 @@ class AppFlowScreenshotTest {
 
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Mark run done"))
         shot("04_workout_run")
+        rule.onAllNodesWithText("Start interval timer").onFirst().performClick()
+        waitForText("Next:")
+        shot("04b_run_timer_big")
+        rule.onAllNodesWithContentDescription("Collapse timer").onFirst().performClick()
+        waitForText("total left")
+        shot("04c_run_timer_small")
+        rule.onAllNodesWithContentDescription("Expand timer").onFirst().performClick()
+        waitForText("Next:")
+        com.workouttracker.app.timer.TimerBus.stop()
         rule.onAllNodesWithText("Mark run done").onFirst().performClick()
 
         rule.onAllNodesWithText("Finish").onFirst().performClick()
