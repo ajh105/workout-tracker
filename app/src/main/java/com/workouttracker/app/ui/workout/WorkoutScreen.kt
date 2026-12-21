@@ -737,14 +737,13 @@ private fun RunSection(app: AppCtx, full: SessionExerciseFull, settings: Setting
                 label = { Text("Distance (mi)") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f),
             )
-            OutlinedTextField(
+            com.workouttracker.app.ui.components.DurationField(
                 value = time,
                 onValueChange = { v ->
-                    time = v.filter { it.isDigit() || it == ':' }
+                    time = v
                     app.launch { app.repo.runDuration(se.id, parseDuration(time)) }
                 },
-                label = { Text("Time (m:ss)") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f),
+                label = "Time (m:ss)", modifier = Modifier.weight(1f),
             )
         }
         val d = dist.toDoubleOrNull(); val t = parseDuration(time)

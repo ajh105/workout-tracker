@@ -252,6 +252,7 @@ fun TextInputDialog(
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
     confirm: String = "Save",
+    duration: Boolean = false,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -260,7 +261,8 @@ fun TextInputDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
+            if (duration) DurationField(text, { text = it }, label.ifEmpty { "Time" }, Modifier.fillMaxWidth())
+            else OutlinedTextField(
                 value = text, onValueChange = { text = it }, label = { if (label.isNotEmpty()) Text(label) },
                 singleLine = singleLine, minLines = if (singleLine) 1 else 3,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -269,6 +271,35 @@ fun TextInputDialog(
         },
         confirmButton = { TextButton(onClick = { onConfirm(text.trim()); onDismiss() }) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/**
+ * Formats typed digits stopwatch-style so no colon key is needed:
+ * "3" → "0:03", "300" → "3:00", "1359" → "13:59", "10203" → "1:02:03".
+ */
+fun formatDurationDigits(raw: String): String {
+    val d = raw.filter(Char::isDigit).trimStart('0').take(6)
+    if (d.isEmpty()) return if (raw.any(Char::isDigit)) "0:00" else ""
+    val ss = d.takeLast(2).padStart(2, '0')
+    val rest = d.dropLast(2)
+    return if (rest.length > 2) "${rest.dropLast(2)}:${rest.takeLast(2)}:$ss" else "${rest.ifEmpty { "0" }}:$ss"
+}
+
+/** Time field for the number keypad: type digits, the colon fills in by itself. Value is "m:ss" text. */
+@Composable
+fun DurationField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
+    val shown = formatDurationDigits(value)
+    OutlinedTextField(
+        value = androidx.compose.ui.text.input.TextFieldValue(shown, androidx.compose.ui.text.TextRange(shown.length)),
+        onValueChange = { v ->
+            val next = formatDurationDigits(v.text)
+            if (next != shown) onValueChange(next)
+        },
+        label = { Text(label) }, singleLine = true,
+        placeholder = { Text("e.g. 2830 = 28:30") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier,
     )
 }
 

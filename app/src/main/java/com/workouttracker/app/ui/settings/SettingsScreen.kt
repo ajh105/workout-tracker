@@ -173,7 +173,7 @@ fun SettingsScreen() {
         "push" -> TextInputDialog("Push-ups target", "${s.targetPushups}", keyboardType = KeyboardType.Number, onConfirm = { v -> v.toIntOrNull()?.let { n -> prefs.update { it.copy(targetPushups = n) } } }, onDismiss = { editField = null })
         "sit" -> TextInputDialog("Sit-ups target", "${s.targetSitups}", keyboardType = KeyboardType.Number, onConfirm = { v -> v.toIntOrNull()?.let { n -> prefs.update { it.copy(targetSitups = n) } } }, onDismiss = { editField = null })
         "dist" -> TextInputDialog("Run distance (mi)", fmtMiles(s.targetRunDistance), keyboardType = KeyboardType.Decimal, onConfirm = { v -> v.toDoubleOrNull()?.let { n -> prefs.update { it.copy(targetRunDistance = n) } } }, onDismiss = { editField = null })
-        "time" -> TextInputDialog("Run time (m:ss)", fmtDuration(s.targetRunSec), onConfirm = { v -> parseDuration(v)?.let { n -> prefs.update { it.copy(targetRunSec = n) } } }, onDismiss = { editField = null })
+        "time" -> TextInputDialog("Run time (m:ss)", fmtDuration(s.targetRunSec), duration = true, onConfirm = { v -> parseDuration(v)?.let { n -> prefs.update { it.copy(targetRunSec = n) } } }, onDismiss = { editField = null })
     }
     pendingImport?.let { uri ->
         ConfirmDialog(

@@ -76,10 +76,7 @@ fun LogTestDialog(settings: Settings, onSave: (TestResult) -> Unit, onDismiss: (
                         dist, { dist = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Run (mi)") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f),
                     )
-                    OutlinedTextField(
-                        time, { time = it.filter { c -> c.isDigit() || c == ':' } }, label = { Text("Time (m:ss)") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f),
-                    )
+                    DurationField(time, { time = it }, "Time (m:ss)", Modifier.weight(1f))
                 }
             }
         },
