@@ -173,9 +173,21 @@ class Repository(private val db: AppDatabase, val prefs: Prefs) {
 
     suspend fun deleteSet(id: Long) = dao.deleteSet(id)
 
-    suspend fun finish(sessionId: Long) {
-        val s = dao.getSession(sessionId) ?: return
+    /**
+     * Finishes a workout. If this workout's run and the one before it at the current stage were both
+     * rated Easy, moves you up a run stage automatically and returns the new stage (else null).
+     */
+    suspend fun finish(sessionId: Long): Int? {
+        val s = dao.getSession(sessionId) ?: return null
         dao.updateSession(s.copy(status = SessionStatus.DONE, finishedAt = System.currentTimeMillis()))
+        val stage = prefs.value.runStage
+        if (stage >= 4) return null
+        val lastTwo = dao.runs().filter { it.runStage == stage }.takeLast(2)
+        val ready = lastTwo.size == 2 && lastTwo.all { it.effort == 1 } && lastTwo.any { it.sessionId == sessionId }
+        if (!ready) return null
+        prefs.update { it.copy(runStage = stage + 1) }
+        dao.setPlannedRunStage(stage + 1)
+        return stage + 1
     }
 
     suspend fun reopen(sessionId: Long) {

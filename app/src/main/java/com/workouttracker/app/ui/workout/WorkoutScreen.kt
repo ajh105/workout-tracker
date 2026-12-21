@@ -332,7 +332,13 @@ fun WorkoutScreen(sessionId: Long) {
     if (showFinish) {
         FinishDialog(exercises, history, settings, doneSets, totalSets, onFinish = {
             TimerBus.stop()
-            app.launch { repo.finish(s.id) }
+            app.launch {
+                repo.finish(s.id)?.let { stage ->
+                    android.widget.Toast.makeText(
+                        app.context, "Last two runs felt easy. Moved up to run Stage $stage", android.widget.Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
             app.back()
         }, onDismiss = { showFinish = false })
     }

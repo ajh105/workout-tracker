@@ -99,10 +99,6 @@ fun HomeScreen() {
     val welcomeBack = active == null && gap != null && gap >= settings.returnGapDays
     val status = Goals.status(tests, runs, settings, todayEpoch)
 
-    // Stage hint: your last 2 runs at the current stage felt easy.
-    val stageRuns = runs.filter { it.runStage == settings.runStage }.takeLast(2)
-    val readyForNextStage = settings.runStage < 4 && stageRuns.size == 2 && stageRuns.all { it.effort == 1 }
-
     var showPicker by remember { mutableStateOf(false) }
     var showWeight by remember { mutableStateOf(false) }
     var showTest by remember { mutableStateOf(false) }
@@ -196,27 +192,6 @@ fun HomeScreen() {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { showPicker = true }) { Text("Choose a different workout") }
-                }
-            }
-        }
-
-        if (readyForNextStage) {
-            item {
-                SectionCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.DirectionsRun, null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Stage ${settings.runStage} feels easy", style = MaterialTheme.typography.titleMedium)
-                    }
-                    Text(
-                        "Your last two runs were marked easy. Move to Stage ${settings.runStage + 1}: " +
-                            RunStages.stage(settings.runStage + 1).description + ".",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    FilledTonalButton(onClick = { repo.prefs.update { it.copy(runStage = it.runStage + 1) } }) {
-                        Text("Move to Stage ${settings.runStage + 1}")
-                    }
                 }
             }
         }

@@ -226,6 +226,28 @@ interface AppDao {
     )
     fun observeRuns(): Flow<List<RunRow>>
 
+    @Query(
+        """
+        SELECT s.id AS sessionId, s.epochDay AS epochDay, se.distance AS distance,
+               se.durationSec AS durationSec, se.runStage AS runStage, se.effort AS effort
+        FROM session_exercises se
+        JOIN sessions s ON se.sessionId = s.id
+        JOIN exercises e ON se.exerciseId = e.id
+        WHERE e.type = 'RUN' AND se.completed = 1 AND s.status = 'DONE'
+        ORDER BY s.epochDay, s.id
+        """
+    )
+    suspend fun runs(): List<RunRow>
+
+    @Query(
+        """
+        UPDATE session_exercises SET runStage = :stage
+        WHERE completed = 0 AND runStage IS NOT NULL
+          AND sessionId IN (SELECT id FROM sessions WHERE status = 'PLANNED')
+        """
+    )
+    suspend fun setPlannedRunStage(stage: Int)
+
     // Body weight
     @Query("SELECT * FROM body_weights ORDER BY epochDay, id")
     fun observeBodyWeights(): Flow<List<BodyWeight>>
